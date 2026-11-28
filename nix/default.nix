@@ -2,8 +2,9 @@
 
 import sources.nixpkgs {
   overlays = [
-    (_: pkgs: {
-      go = pkgs.go_1_21;
+    (final: pkgs: {
+      inherit (import sources.nixpkgsGo { inherit system; }) go_1_27;
+      go = final.go_1_27;
       go-ethereum = pkgs.callPackage ./go-ethereum.nix {
         inherit (pkgs.darwin) libobjc;
         inherit (pkgs.darwin.apple_sdk.frameworks) IOKit;
