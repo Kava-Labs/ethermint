@@ -1,21 +1,8 @@
-{ pkgs ? (
-    let
-      sources = import ./nix/sources.nix;
-    in
-    import sources.nixpkgs {
-      overlays = [
-        (import "${sources.gomod2nix}/overlay.nix")
-      ];
-    }
-  )
-}:
+{ pkgs ? import ./nix {} }:
 
-let
-  goEnv = pkgs.mkGoEnv { pwd = ./.; };
-in
 pkgs.mkShell {
   packages = [
-    goEnv
+    (pkgs.mkGoEnv { pwd = ./.; })
     pkgs.gomod2nix
     pkgs.niv
   ];

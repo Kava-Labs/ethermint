@@ -1,9 +1,10 @@
 { lib
+, go
 , buildGoApplication
 , rev ? "dirty"
 }:
 let
-  version = "v0.20.0-rc2";
+  version = "v0.21.0-kava-v29.0";
   pname = "ethermintd";
   tags = [ "netgo" ];
   ldflags = lib.concatStringsSep "\n" ([
@@ -15,7 +16,7 @@ let
   ]);
 in
 buildGoApplication rec {
-  inherit pname version tags ldflags;
+  inherit pname version tags ldflags go;
   src = lib.sourceByRegex ./. [
     "^(x|app|cmd|client|server|crypto|rpc|types|encoding|ethereum|indexer|testutil|version|go.mod|go.sum|gomod2nix.toml)($|/.*)"
     "^tests(/.*[.]go)?$"

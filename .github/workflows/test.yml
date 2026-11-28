@@ -18,11 +18,10 @@ jobs:
   test-unit-cover:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-go@v3
-        with:
-          go-version: "1.21"
-          check-latest: true
       - uses: actions/checkout@v3
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
       - uses: technote-space/get-diff-action@v6.1.2
         with:
           PATTERNS: |
@@ -40,11 +39,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/setup-go@v3
-        with:
-          go-version: "1.21"
-          check-latest: true
       - uses: actions/checkout@v3
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
       - uses: technote-space/get-diff-action@v6.1.2
         id: git_diff
         with:
@@ -61,11 +59,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/setup-go@v3
-        with:
-          go-version: "1.21"
-          check-latest: true
       - uses: actions/checkout@v3
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
       - uses: technote-space/get-diff-action@v6.1.2
         with:
           PATTERNS: |
@@ -89,10 +86,9 @@ jobs:
             **/**.go
             go.mod
             go.sum
-      - uses: actions/setup-go@v3
+      - uses: actions/setup-go@v6
         with:
-          go-version: "1.21"
-          check-latest: true
+          go-version-file: go.mod
 
       - uses: nixbuild/nix-quick-install-action@v26
       - name: Restore and cache Nix store
