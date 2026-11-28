@@ -193,7 +193,8 @@ func (api *PublicFilterAPI) NewPendingTransactionFilter() rpc.ID {
 					}
 				}
 				api.filtersMu.Unlock()
-			case <-errCh:
+			case err := <-errCh:
+				api.logSubscriptionError(err)
 				api.filtersMu.Lock()
 				delete(api.filters, pendingTxSub.ID())
 				api.filtersMu.Unlock()
@@ -255,7 +256,8 @@ func (api *PublicFilterAPI) NewPendingTransactions(ctx context.Context) (*rpc.Su
 						_ = notifier.Notify(rpcSub.ID, ethTx.AsTransaction().Hash())
 					}
 				}
-			case <-rpcSub.Err():
+			case err := <-rpcSub.Err():
+				api.logSubscriptionError(err)
 				pendingTxSub.Unsubscribe(api.events)
 				return
 			case <-notifier.Closed():
@@ -312,7 +314,8 @@ func (api *PublicFilterAPI) NewBlockFilter() rpc.ID {
 					f.hashes = append(f.hashes, common.BytesToHash(data.Header.Hash()))
 				}
 				api.filtersMu.Unlock()
-			case <-errCh:
+			case err := <-errCh:
+				api.logSubscriptionError(err)
 				api.filtersMu.Lock()
 				delete(api.filters, headerSub.ID())
 				api.filtersMu.Unlock()
@@ -361,7 +364,8 @@ func (api *PublicFilterAPI) NewHeads(ctx context.Context) (*rpc.Subscription, er
 				// TODO: fetch bloom from events
 				header := types.EthHeaderFromTendermint(data.Header, ethtypes.Bloom{}, baseFee)
 				_ = notifier.Notify(rpcSub.ID, header)
-			case <-rpcSub.Err():
+			case err := <-rpcSub.Err():
+				api.logSubscriptionError(err)
 				headersSub.Unsubscribe(api.events)
 				return
 			case <-notifier.Closed():
@@ -415,7 +419,7 @@ func (api *PublicFilterAPI) Logs(ctx context.Context, crit filters.FilterCriteri
 					continue
 				}
 
-				txResponse, err := evmtypes.DecodeTxResponse(dataTx.TxResult.Result.Data)
+				txResponse, err := evmtypes.DecodeTxResponse(dataTx.Result.Data)
 				if err != nil {
 					api.logger.Error("fail to decode tx response", "error", err)
 					return
@@ -426,7 +430,8 @@ func (api *PublicFilterAPI) Logs(ctx context.Context, crit filters.FilterCriteri
 				for _, log := range logs {
 					_ = notifier.Notify(rpcSub.ID, log)
 				}
-			case <-rpcSub.Err(): // client send an unsubscribe request
+			case err := <-rpcSub.Err(): // client send an unsubscribe request
+				api.logSubscriptionError(err)
 				logsSub.Unsubscribe(api.events)
 				return
 			case <-notifier.Closed(): // connection dropped
@@ -498,7 +503,7 @@ func (api *PublicFilterAPI) NewFilter(criteria filters.FilterCriteria) (rpc.ID, 
 					continue
 				}
 
-				txResponse, err := evmtypes.DecodeTxResponse(dataTx.TxResult.Result.Data)
+				txResponse, err := evmtypes.DecodeTxResponse(dataTx.Result.Data)
 				if err != nil {
 					api.logger.Error("fail to decode tx response", "error", err)
 					return
@@ -511,7 +516,8 @@ func (api *PublicFilterAPI) NewFilter(criteria filters.FilterCriteria) (rpc.ID, 
 					f.logs = append(f.logs, logs...)
 				}
 				api.filtersMu.Unlock()
-			case <-logsSub.Err():
+			case err := <-logsSub.Err():
+				api.logSubscriptionError(err)
 				api.filtersMu.Lock()
 				delete(api.filters, filterID)
 				api.filtersMu.Unlock()
@@ -649,5 +655,11 @@ func (api *PublicFilterAPI) GetFilterChanges(id rpc.ID) (interface{}, error) {
 		return returnLogs(logs), nil
 	default:
 		return nil, fmt.Errorf("invalid filter %s type %d", id, f.typ)
+	}
+}
+
+func (api *PublicFilterAPI) logSubscriptionError(err error) {
+	if err != nil {
+		api.logger.Debug("subscription error", "err", err)
 	}
 }

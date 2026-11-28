@@ -118,9 +118,9 @@ func WrapTxToTypedData(
 
 		// also patching msgTypes to include feePayer
 		msgTypes["Fee"] = []apitypes.Type{
-			{Name: "feePayer", Type: "string"},
-			{Name: "amount", Type: "Coin[]"},
-			{Name: "gas", Type: "string"},
+			{Name: "feePayer", Type: eip712String},
+			{Name: amountField, Type: "Coin[]"},
+			{Name: "gas", Type: eip712String},
 		}
 	}
 
@@ -173,7 +173,7 @@ func extractMsgTypes(msgs []sdk.Msg, params evmtypes.Params) (apitypes.Types, er
 		// Add msg type to root types
 		msgValueTypeName := allowedMsg.MsgValueTypeName
 		rootTypes[msgTypeName] = []apitypes.Type{
-			{Name: "type", Type: "string"},
+			{Name: "type", Type: eip712String},
 			{Name: "value", Type: msgValueTypeName},
 		}
 
