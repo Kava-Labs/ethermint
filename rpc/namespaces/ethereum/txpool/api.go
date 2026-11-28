@@ -23,6 +23,11 @@ import (
 	"github.com/evmos/ethermint/rpc/types"
 )
 
+const (
+	pendingPool = "pending"
+	queuedPool  = "queued"
+)
+
 // PublicAPI offers and API for the transaction pool. It only operates on data that is non-confidential.
 // NOTE: For more info about the current status of this endpoints see https://github.com/evmos/ethermint/issues/124
 type PublicAPI struct {
@@ -40,8 +45,8 @@ func NewPublicAPI(logger log.Logger) *PublicAPI {
 func (api *PublicAPI) Content() (map[string]map[string]map[string]*types.RPCTransaction, error) {
 	api.logger.Debug("txpool_content")
 	content := map[string]map[string]map[string]*types.RPCTransaction{
-		"pending": make(map[string]map[string]*types.RPCTransaction),
-		"queued":  make(map[string]map[string]*types.RPCTransaction),
+		pendingPool: make(map[string]map[string]*types.RPCTransaction),
+		queuedPool:  make(map[string]map[string]*types.RPCTransaction),
 	}
 	return content, nil
 }
@@ -50,8 +55,8 @@ func (api *PublicAPI) Content() (map[string]map[string]map[string]*types.RPCTran
 func (api *PublicAPI) Inspect() (map[string]map[string]map[string]string, error) {
 	api.logger.Debug("txpool_inspect")
 	content := map[string]map[string]map[string]string{
-		"pending": make(map[string]map[string]string),
-		"queued":  make(map[string]map[string]string),
+		pendingPool: make(map[string]map[string]string),
+		queuedPool:  make(map[string]map[string]string),
 	}
 	return content, nil
 }
@@ -60,7 +65,7 @@ func (api *PublicAPI) Inspect() (map[string]map[string]map[string]string, error)
 func (api *PublicAPI) Status() map[string]hexutil.Uint {
 	api.logger.Debug("txpool_status")
 	return map[string]hexutil.Uint{
-		"pending": hexutil.Uint(0),
-		"queued":  hexutil.Uint(0),
+		pendingPool: hexutil.Uint(0),
+		queuedPool:  hexutil.Uint(0),
 	}
 }
