@@ -143,7 +143,7 @@ schema = 3
     hash = "sha256-Fy/PbsOsd6iq0Njy3DVWK6HqWsogI+MkE8QslHGWyVg="
   [mod."github.com/cosmos/cosmos-sdk"]
     version = "v0.47.17-iavl-v1-kava.1"
-    hash = "sha256-7hzRVUfDSGE9aEuA1xFsTwUSLqTig0Z8GRFK9wzaODA="
+    hash = "sha256-JDST0YbaYQNGAtlvNCPP2BxiIRGla2uE/chgSrF51tI="
     replaced = "github.com/kava-labs/cosmos-sdk"
   [mod."github.com/cosmos/go-bip39"]
     version = "v1.0.0"
@@ -156,7 +156,7 @@ schema = 3
     hash = "sha256-ZkEUImxBBo8Q/6c7tVR0rybpLbtlplzvgfLl5xvtV00="
   [mod."github.com/cosmos/iavl"]
     version = "v1.2.9-kava.1"
-    hash = "sha256-g/UxnOqAeeeNrNWV+t08Xd4WiiK8V0+SJWeuok05Kng="
+    hash = "sha256-GTgy6QwaVB0mzyR5mJ3UddddxrriKV71QzK98gqD1zA="
     replaced = "github.com/kava-labs/iavl"
   [mod."github.com/cosmos/ibc-go/v7"]
     version = "v7.10.0"
