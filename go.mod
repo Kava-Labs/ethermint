@@ -259,7 +259,7 @@ replace (
 	// use cosmos keyring
 	github.com/99designs/keyring => github.com/cosmos/keyring v1.2.0
 	// Use cosmos-sdk fork with staking transfer events, and custom tally handler support
-	github.com/cosmos/cosmos-sdk => github.com/kava-labs/cosmos-sdk v0.47.16-0.20261129185429-98442c371d74
+	github.com/cosmos/cosmos-sdk => github.com/kava-labs/cosmos-sdk v0.47.16-0.20261129212418-01e12e9454b3
 	// Fix upstream GHSA-h395-qcrw-5vmq vulnerability.
 	// TODO Remove it: https://github.com/cosmos/cosmos-sdk/issues/10409
 	github.com/gin-gonic/gin => github.com/gin-gonic/gin v1.9.0
@@ -268,7 +268,7 @@ replace (
 
 retract v0.21.0-kava-v26.3 // incorrectly upgraded to iavl-v1
 
-replace github.com/cometbft/cometbft => github.com/kava-labs/cometbft v0.37.19-0.20261129184806-fefef6ea6730
+replace github.com/cometbft/cometbft => github.com/kava-labs/cometbft v0.37.19-0.20261129212213-b251b16811f3
 
 replace github.com/cosmos/iavl => github.com/kava-labs/iavl v1.1.3-0.20261128222702-50291d68ddd5
 
