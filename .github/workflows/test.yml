@@ -90,7 +90,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - uses: nixbuild/nix-quick-install-action@v26
+      - uses: nixbuild/nix-quick-install-action@v36
       - name: Restore and cache Nix store
         uses: nix-community/cache-nix-action@v5
         with:
@@ -106,7 +106,10 @@ jobs:
         if: env.GIT_DIFF
       - name: "Tar debug files"
         if: failure()
-        run: tar cfz debug_files.tar.gz -C /tmp/pytest-of-runner .
+        run: |
+          if [ -d /tmp/pytest-of-runner ]; then
+            tar cfz debug_files.tar.gz -C /tmp/pytest-of-runner .
+          fi
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
