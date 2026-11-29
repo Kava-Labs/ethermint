@@ -201,8 +201,8 @@ schema = 3
     version = "v1.0.0"
     hash = "sha256-z/0E0NiEGo7zxM7d94ImgUf8P0/KG6hbP9T4Vuym4p0="
   [mod."github.com/cometbft/cometbft"]
-    version = "v0.37.19-0.20261129184806-fefef6ea6730"
-    hash = "sha256-peD2xOTHWwnzt5UmVKAdEUCGdrxvObgEVf00YNAbLs0="
+    version = "v0.37.19-0.20261129212213-b251b16811f3"
+    hash = "sha256-aPxVdVaLqvPNmoFs2aNqD71tSC1JyosL7j4GeIliFbM="
     replaced = "github.com/kava-labs/cometbft"
   [mod."github.com/cometbft/cometbft-db"]
     version = "v0.9.5"
@@ -220,8 +220,8 @@ schema = 3
     version = "v1.0.0-beta.5"
     hash = "sha256-Fy/PbsOsd6iq0Njy3DVWK6HqWsogI+MkE8QslHGWyVg="
   [mod."github.com/cosmos/cosmos-sdk"]
-    version = "v0.47.16-0.20261129185429-98442c371d74"
-    hash = "sha256-TDw45Asy0ldMiOdb0nRkV4sCRGfQRLOGNrlmEs6O5jg="
+    version = "v0.47.16-0.20261129212418-01e12e9454b3"
+    hash = "sha256-xEygz4gDTQQNsoiwcIMOWjyH6WVNj3rtOt82u7N9q9k="
     replaced = "github.com/kava-labs/cosmos-sdk"
   [mod."github.com/cosmos/go-bip39"]
     version = "v1.0.0"
