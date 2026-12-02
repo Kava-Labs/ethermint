@@ -55,6 +55,12 @@ def main():
         for field, expected_value in values.items():
             if info[field] != expected_value:
                 raise ValueError(f"{filename} {field}: {info[field]!r} != {expected_value!r}")
+        home = str(Path(tmp) / "node")
+        init = subprocess.run([str(executable), "init", "archive-smoke", "--chain-id", "ethermint_9000-1",
+                               "--home", home], capture_output=True, text=True)
+        if init.returncode:
+            raise RuntimeError(init.stderr or init.stdout)
+        subprocess.run([str(executable), "validate-genesis", "--home", home], check=True)
         print(f"{filename} verified at {commit} with {info['go']}")
 
 
