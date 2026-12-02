@@ -91,10 +91,21 @@ archives:
     format_overrides:
       - goos: windows
         formats: [zip]
+    builds_info:
+      owner: root
+      group: root
+      mtime: '{{ .CommitDate }}'
     files:
-      - CHANGELOG.md
-      - LICENSE
-      - README.md
+      - src: CHANGELOG.md
+        info: &document_info
+          owner: root
+          group: root
+          mode: 0644
+          mtime: '{{ .CommitDate }}'
+      - src: LICENSE
+        info: *document_info
+      - src: README.md
+        info: *document_info
 
 checksum:
   name_template: 'checksums.txt'
