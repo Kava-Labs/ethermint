@@ -186,12 +186,9 @@ RELEASE_ARGS = release --parallelism 1 --clean --config /etc/ethermint-release.y
 release-dry-run:
 	$(RELEASE_RUN) $(RELEASE_IMAGE) $(RELEASE_ARGS) --snapshot
 
-# Create the exact tagged archives without publishing a GitHub release.
-release-archives:
+# Keep standalone daemon builds local; the fork release is a Go module tag.
+release release-archives:
 	$(RELEASE_RUN) $(RELEASE_IMAGE) $(RELEASE_ARGS) --skip=publish,announce
-
-release:
-	$(RELEASE_RUN) --env-file .release-env $(RELEASE_IMAGE) $(RELEASE_ARGS)
 
 .PHONY: release-dry-run release-archives release
 

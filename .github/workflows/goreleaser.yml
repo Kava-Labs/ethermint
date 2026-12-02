@@ -1,4 +1,4 @@
-name: Ethermint release archives
+name: Verify Ethermint builds
 
 on:
   pull_request:
@@ -6,28 +6,24 @@ on:
       - .github/workflows/goreleaser.yml
       - .goreleaser.yml
       - Makefile
-      - scripts/check-release-archive.py
   push:
     tags:
       - "v*.*.*"
 
-concurrency:
-  group: release-archives-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 permissions:
   contents: read
 
+concurrency:
+  group: ethermint-builds-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
-  # Exercise packaging changes on the published v29 source, including its go.mod.
+  # Check packaging PRs against the published v29 source and its pinned Go version.
   RELEASE_TAG: ${{ github.event_name == 'pull_request' && 'v0.21.0-kava-v29.0' || github.ref_name }}
 
 jobs:
-  archives:
+  build:
     runs-on: ubuntu-24.04
-    outputs:
-      commit: ${{ steps.source.outputs.commit }}
-      go: ${{ steps.source.outputs.go }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,74 +35,23 @@ jobs:
           path: source
           fetch-depth: 0
           persist-credentials: false
-      - id: source
-        working-directory: source
-        run: |
-          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
-          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "go=$(awk '$1 == "go" { print $2; exit }' go.mod)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: source/go.mod
           cache: false
-      - run: make -C packaging release-archives RELEASE_SOURCE="$GITHUB_WORKSPACE/source"
-      - name: Verify release checksums
+      - name: Build the five targets from the source tag
+        run: |
+          test "$(git -C source rev-parse HEAD)" = "$(git -C source rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
+          make -C packaging release-archives RELEASE_SOURCE="$GITHUB_WORKSPACE/source"
+      - name: Verify checksums and run the Linux daemon
         working-directory: source/dist
         run: |
           test "$(wc -l < checksums.txt)" -eq 5
-          sha256sum --check --strict checksums.txt
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ethermint-archives
-          if-no-files-found: error
-          compression-level: 0
-          path: |
-            source/dist/*.tar.gz
-            source/dist/*.zip
-            source/dist/checksums.txt
-
-  smoke:
-    name: Run ethermintd on ${{ matrix.runner }}
-    needs: archives
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-22.04, ubuntu-22.04-arm, macos-15-intel, macos-15, windows-2022]
-    runs-on: ${{ matrix.runner }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ethermint-archives
-          path: dist
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-      - name: Verify and run the native archive
-        shell: bash
-        env:
-          COMMIT: ${{ needs.archives.outputs.commit }}
-          GO_VERSION: ${{ needs.archives.outputs.go }}
-        run: python scripts/check-release-archive.py dist "$RELEASE_TAG" "$COMMIT" "$GO_VERSION"
-
-  publish:
-    if: github.event_name == 'push'
-    needs: [archives, smoke]
-    runs-on: ubuntu-24.04
-    environment: release
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ethermint-archives
-          path: dist
-      - name: Publish the tested archives
-        env:
-          GH_TOKEN: ${{ github.token }}
-          COMMIT: ${{ needs.archives.outputs.commit }}
-        run: |
-          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$RELEASE_TAG" --jq .sha)" = "$COMMIT"
-          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$RELEASE_TAG" dist/*
+          sha256sum --strict --check checksums.txt
+          tar -xzf "ethermint_${RELEASE_TAG#v}_Linux_x86_64.tar.gz" -C "$RUNNER_TEMP" bin/ethermintd
+          daemon="$RUNNER_TEMP/bin/ethermintd"
+          "$daemon" version --long --output json | jq -e \
+            --arg version "${RELEASE_TAG#v}" --arg commit "$(git rev-parse HEAD)" --arg go "$(go env GOVERSION)" \
+            '.version == $version and .commit == $commit and .go == ("go version " + $go + " linux/amd64")'
+          "$daemon" init build-smoke --chain-id ethermint_9000-1 --home "$RUNNER_TEMP/node" >"$RUNNER_TEMP/init.log" 2>&1 || { cat "$RUNNER_TEMP/init.log"; exit 1; }
+          "$daemon" validate-genesis --home "$RUNNER_TEMP/node"
