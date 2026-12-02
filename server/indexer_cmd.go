@@ -20,12 +20,12 @@ import (
 
 	"github.com/spf13/cobra"
 
+	tmnode "github.com/cometbft/cometbft/node"
+	sm "github.com/cometbft/cometbft/state"
+	tmstore "github.com/cometbft/cometbft/store"
 	"github.com/cosmos/cosmos-sdk/client"
 	"github.com/cosmos/cosmos-sdk/server"
 	"github.com/evmos/ethermint/indexer"
-	tmnode "github.com/tendermint/tendermint/node"
-	sm "github.com/tendermint/tendermint/state"
-	tmstore "github.com/tendermint/tendermint/store"
 )
 
 func NewIndexTxCmd() *cobra.Command {
@@ -55,7 +55,7 @@ func NewIndexTxCmd() *cobra.Command {
 			cfg := serverCtx.Config
 			home := cfg.RootDir
 			logger := serverCtx.Logger
-			idxDB, err := OpenIndexerDB(home, server.GetAppDBBackend(serverCtx.Viper))
+			idxDB, err := OpenIndexerDB(serverCtx.Viper, home, server.GetAppDBBackend(serverCtx.Viper))
 			if err != nil {
 				logger.Error("failed to open evm indexer DB", "error", err.Error())
 				return err

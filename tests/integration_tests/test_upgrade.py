@@ -2,10 +2,10 @@ import configparser
 import json
 import re
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
-from dateutil.parser import isoparse
 from pystarport import ports
 from pystarport.cluster import SUPERVISOR_CONFIG_FILE
 
@@ -13,11 +13,10 @@ from .network import Ethermint, setup_custom_ethermint
 from .utils import (
     ADDRS,
     CONTRACTS,
+    approve_proposal,
     deploy_contract,
-    parse_events,
     send_transaction,
     wait_for_block,
-    wait_for_block_time,
     wait_for_port,
 )
 
@@ -101,7 +100,15 @@ def test_cosmovisor_upgrade(custom_ethermint: Ethermint):
     old_erc20_balance = contract.caller.balanceOf(ADDRS["validator"])
     print("old values", old_height, old_balance, old_base_fee)
 
-    target_height = w3.eth.block_number + 10
+    genesis_binary = Path(custom_ethermint.chain_binary)
+    current_binaries = [
+        custom_ethermint.base_dir / f"node{i}/cosmovisor/current/bin/ethermintd"
+        for i in range(len(custom_ethermint.config["validators"]))
+    ]
+    for binary in current_binaries:
+        assert binary.samefile(genesis_binary)
+
+    target_height = w3.eth.block_number + 30
     print("upgrade height", target_height)
 
     plan_name = "integration-test-upgrade"
@@ -113,35 +120,28 @@ def test_cosmovisor_upgrade(custom_ethermint: Ethermint):
             "title": "upgrade test",
             "description": "ditto",
             "upgrade-height": target_height,
-            "deposit": "10000aphoton",
+            "deposit": "10000000aphoton",
         },
     )
     assert rsp["code"] == 0, rsp["raw_log"]
+    # wait until tx will be processed
+    time.sleep(5)
+    approve_proposal(custom_ethermint, rsp)
 
-    # get proposal_id
-    ev = parse_events(rsp["logs"])["submit_proposal"]
-    proposal_id = ev["proposal_id"]
-
-    rsp = cli.gov_vote("validator", proposal_id, "yes")
-    assert rsp["code"] == 0, rsp["raw_log"]
-    # rsp = custom_ethermint.cosmos_cli(1).gov_vote("validator", proposal_id, "yes")
-    # assert rsp["code"] == 0, rsp["raw_log"]
-
-    proposal = cli.query_proposal(proposal_id)
-    wait_for_block_time(cli, isoparse(proposal["voting_end_time"]))
-    proposal = cli.query_proposal(proposal_id)
-    assert proposal["status"] == "PROPOSAL_STATUS_PASSED", proposal
-
-    # update cli chain binary
-    custom_ethermint.chain_binary = (
-        Path(custom_ethermint.chain_binary).parent.parent.parent
-        / f"{plan_name}/bin/ethermintd"
-    )
+    candidate = genesis_binary.parents[2] / plan_name / "bin/ethermintd"
+    assert not candidate.samefile(genesis_binary)
+    custom_ethermint.chain_binary = candidate
+    for i, binary in enumerate(current_binaries):
+        node_cli = custom_ethermint.cosmos_cli(i)
+        wait_for_block(node_cli, target_height + 1, timeout=480)
+        assert binary.samefile(candidate)
+        applied = json.loads(
+            node_cli.raw(
+                "query", "upgrade", "applied", plan_name, node=node_cli.node_rpc
+            )
+        )
+        assert int(applied["header"]["height"]) == target_height
     cli = custom_ethermint.cosmos_cli()
-
-    # block should pass the target height
-    wait_for_block(cli, target_height + 1, timeout=480)
-    wait_for_port(ports.rpc_port(custom_ethermint.base_port(0)))
 
     # test migrate keystore
     cli.migrate_keystore()

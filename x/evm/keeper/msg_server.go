@@ -23,8 +23,8 @@ import (
 
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 
-	tmbytes "github.com/tendermint/tendermint/libs/bytes"
-	tmtypes "github.com/tendermint/tendermint/types"
+	tmbytes "github.com/cometbft/cometbft/libs/bytes"
+	tmtypes "github.com/cometbft/cometbft/types"
 
 	errorsmod "cosmossdk.io/errors"
 	"github.com/armon/go-metrics"
@@ -61,16 +61,17 @@ func (k *Keeper) EthereumTx(goCtx context.Context, msg *types.MsgEthereumTx) (*t
 		return nil, errorsmod.Wrap(err, "failed to apply transaction")
 	}
 
+	txMetric := []string{"tx", "msg", types.TypeMsgEthereumTx}
 	defer func() {
 		telemetry.IncrCounterWithLabels(
-			[]string{"tx", "msg", "ethereum_tx", "total"},
+			append(txMetric, "total"),
 			1,
 			labels,
 		)
 
 		if response.GasUsed != 0 {
 			telemetry.IncrCounterWithLabels(
-				[]string{"tx", "msg", "ethereum_tx", "gas_used", "total"},
+				append(txMetric, "gas_used", "total"),
 				float32(response.GasUsed),
 				labels,
 			)
@@ -81,7 +82,7 @@ func (k *Keeper) EthereumTx(goCtx context.Context, msg *types.MsgEthereumTx) (*t
 			gasRatio, err := gasLimit.QuoInt64(int64(response.GasUsed)).Float64()
 			if err == nil {
 				telemetry.SetGaugeWithLabels(
-					[]string{"tx", "msg", "ethereum_tx", "gas_limit", "per", "gas_used"},
+					append(txMetric, "gas_limit", "per", "gas_used"),
 					float32(gasRatio),
 					labels,
 				)

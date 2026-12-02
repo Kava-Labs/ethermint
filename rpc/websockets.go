@@ -37,15 +37,20 @@ import (
 	"github.com/ethereum/go-ethereum/params"
 	"github.com/ethereum/go-ethereum/rpc"
 
-	"github.com/tendermint/tendermint/libs/log"
-	rpcclient "github.com/tendermint/tendermint/rpc/jsonrpc/client"
-	tmtypes "github.com/tendermint/tendermint/types"
+	"github.com/cometbft/cometbft/libs/log"
+	rpcclient "github.com/cometbft/cometbft/rpc/jsonrpc/client"
+	tmtypes "github.com/cometbft/cometbft/types"
 
 	"github.com/evmos/ethermint/rpc/ethereum/pubsub"
 	rpcfilters "github.com/evmos/ethermint/rpc/namespaces/ethereum/eth/filters"
 	"github.com/evmos/ethermint/rpc/types"
 	"github.com/evmos/ethermint/server/config"
 	evmtypes "github.com/evmos/ethermint/x/evm/types"
+)
+
+const (
+	jsonRPCVersion     = "2.0"
+	subscriptionMethod = "eth_subscription"
 )
 
 type WebsocketsServer interface {
@@ -128,7 +133,7 @@ func (s *websocketsServer) Start() {
 
 func (s *websocketsServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	upgrader := websocket.Upgrader{
-		CheckOrigin: func(r *http.Request) bool {
+		CheckOrigin: func(_ *http.Request) bool {
 			return true
 		},
 	}
@@ -147,7 +152,7 @@ func (s *websocketsServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func (s *websocketsServer) sendErrResponse(wsConn *wsConn, msg string) {
 	res := &ErrorResponseJSON{
-		Jsonrpc: "2.0",
+		Jsonrpc: jsonRPCVersion,
 		Error: &ErrorMessageJSON{
 			Code:    big.NewInt(-32600),
 			Message: msg,
@@ -250,7 +255,7 @@ func (s *websocketsServer) readLoop(wsConn *wsConn) {
 			subscriptions[subID] = unsubFn
 
 			res := &SubscriptionResponseJSON{
-				Jsonrpc: "2.0",
+				Jsonrpc: jsonRPCVersion,
 				ID:      connID,
 				Result:  subID,
 			}
@@ -278,7 +283,7 @@ func (s *websocketsServer) readLoop(wsConn *wsConn) {
 			}
 
 			res := &SubscriptionResponseJSON{
-				Jsonrpc: "2.0",
+				Jsonrpc: jsonRPCVersion,
 				ID:      connID,
 				Result:  ok,
 			}
@@ -412,8 +417,8 @@ func (api *pubSubAPI) subscribeNewHeads(wsConn *wsConn, subID rpc.ID) (pubsub.Un
 
 				// write to ws conn
 				res := &SubscriptionNotification{
-					Jsonrpc: "2.0",
-					Method:  "eth_subscription",
+					Jsonrpc: jsonRPCVersion,
+					Method:  subscriptionMethod,
 					Params: &SubscriptionResult{
 						Subscription: subID,
 						Result:       header,
@@ -581,7 +586,7 @@ func (api *pubSubAPI) subscribeLogs(wsConn *wsConn, subID rpc.ID, extra interfac
 					continue
 				}
 
-				txResponse, err := evmtypes.DecodeTxResponse(dataTx.TxResult.Result.Data)
+				txResponse, err := evmtypes.DecodeTxResponse(dataTx.Result.Data)
 				if err != nil {
 					api.logger.Error("failed to decode tx response", "error", err.Error())
 					return
@@ -594,8 +599,8 @@ func (api *pubSubAPI) subscribeLogs(wsConn *wsConn, subID rpc.ID, extra interfac
 
 				for _, ethLog := range logs {
 					res := &SubscriptionNotification{
-						Jsonrpc: "2.0",
-						Method:  "eth_subscription",
+						Jsonrpc: jsonRPCVersion,
+						Method:  subscriptionMethod,
 						Params: &SubscriptionResult{
 							Subscription: subID,
 							Result:       ethLog,
@@ -650,8 +655,8 @@ func (api *pubSubAPI) subscribePendingTransactions(wsConn *wsConn, subID rpc.ID)
 				for _, ethTx := range ethTxs {
 					// write to ws conn
 					res := &SubscriptionNotification{
-						Jsonrpc: "2.0",
-						Method:  "eth_subscription",
+						Jsonrpc: jsonRPCVersion,
+						Method:  subscriptionMethod,
 						Params: &SubscriptionResult{
 							Subscription: subID,
 							Result:       ethTx.Hash,
@@ -681,7 +686,7 @@ func (api *pubSubAPI) subscribePendingTransactions(wsConn *wsConn, subID rpc.ID)
 	return unsubFn, nil
 }
 
-func (api *pubSubAPI) subscribeSyncing(wsConn *wsConn, subID rpc.ID) (pubsub.UnsubscribeFunc, error) {
+func (api *pubSubAPI) subscribeSyncing(wsConn *wsConn, subID rpc.ID) (pubsub.UnsubscribeFunc, error) { //nolint: revive
 	return nil, errors.New("syncing subscription is not implemented")
 }
 

@@ -22,6 +22,8 @@
       },
     },
     validators: [{
+      // Node 1 dials node 0. Concurrent mutual dials can leave this two-node fixture at height zero.
+      config: { p2p: { persistent_peers: '', pex: false } },
       coins: '1000000000000000000stake,10000000000000000000000aphoton',
       staked: '1000000000000000000stake',
       mnemonic: '${VALIDATOR1_MNEMONIC}',
@@ -57,18 +59,16 @@
           },
         },
         gov: {
-          voting_params: {
+          params: {
             voting_period: '10s',
-          },
-          deposit_params: {
             max_deposit_period: '10s',
             min_deposit: [
               {
-                denom: 'aphoton',
-                amount: '1',
-              },
+                denom: "aphoton",
+                amount: "1"
+              }
             ],
-          },
+          }
         },
         transfer: {
           params: {

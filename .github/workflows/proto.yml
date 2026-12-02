@@ -22,7 +22,13 @@ jobs:
     steps:
       - uses: actions/checkout@v3
       - uses: bufbuild/buf-setup-action@v1.12.0
+      # The first replay starts at vanilla Ethermint. Its deployed Kava schema
+      # is the compatibility baseline until the release branch advances.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.base_ref == 'kava/release/v0.29.0' && github.event.pull_request.base.sha == '768e30798e054114f5f9d3795022761a2dee9221' && 'v0.21.0-kava-v27.0' || github.event.pull_request.base.sha }}
+          path: compatibility-base
       - uses: bufbuild/buf-breaking-action@v1
         with:
           input: "proto"
-          against: "https://github.com/${{ github.repository }}.git#branch=${{ github.event.pull_request.base.ref }},ref=HEAD~1,subdir=proto"
+          against: compatibility-base/proto
