@@ -5,6 +5,11 @@ import (
 	"github.com/ethereum/go-ethereum/signer/core/apitypes"
 )
 
+const (
+	eip712String = "string"
+	amountField  = "amount"
+)
+
 func getTypedDataDomain(chainID uint64) apitypes.TypedDataDomain {
 	return apitypes.TypedDataDomain{
 		Name:    "Kava Cosmos",
@@ -34,11 +39,11 @@ func getRootTypes() apitypes.Types {
 		"EIP712Domain": {
 			{
 				Name: "name",
-				Type: "string",
+				Type: eip712String,
 			},
 			{
 				Name: "version",
-				Type: "string",
+				Type: eip712String,
 			},
 			{
 				Name: "chainId",
@@ -46,21 +51,21 @@ func getRootTypes() apitypes.Types {
 			},
 		},
 		"Tx": {
-			{Name: "account_number", Type: "string"},
-			{Name: "chain_id", Type: "string"},
+			{Name: "account_number", Type: eip712String},
+			{Name: "chain_id", Type: eip712String},
 			{Name: "fee", Type: "Fee"},
-			{Name: "memo", Type: "string"},
-			{Name: "sequence", Type: "string"},
+			{Name: "memo", Type: eip712String},
+			{Name: "sequence", Type: eip712String},
 			// Note timeout_height was removed because it was not getting filled with the legacyTx
-			// {Name: "timeout_height", Type: "string"},
+			// {Name: "timeout_height", Type: eip712String},
 		},
 		"Fee": {
-			{Name: "amount", Type: "Coin[]"},
-			{Name: "gas", Type: "string"},
+			{Name: amountField, Type: "Coin[]"},
+			{Name: "gas", Type: eip712String},
 		},
 		"Coin": {
-			{Name: "denom", Type: "string"},
-			{Name: "amount", Type: "string"},
+			{Name: "denom", Type: eip712String},
+			{Name: amountField, Type: eip712String},
 		},
 	}
 }
