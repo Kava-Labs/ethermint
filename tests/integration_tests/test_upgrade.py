@@ -100,7 +100,15 @@ def test_cosmovisor_upgrade(custom_ethermint: Ethermint):
     old_erc20_balance = contract.caller.balanceOf(ADDRS["validator"])
     print("old values", old_height, old_balance, old_base_fee)
 
-    target_height = w3.eth.block_number + 10
+    genesis_binary = Path(custom_ethermint.chain_binary)
+    current_binaries = [
+        custom_ethermint.base_dir / f"node{i}/cosmovisor/current/bin/ethermintd"
+        for i in range(len(custom_ethermint.config["validators"]))
+    ]
+    for binary in current_binaries:
+        assert binary.samefile(genesis_binary)
+
+    target_height = w3.eth.block_number + 30
     print("upgrade height", target_height)
 
     plan_name = "integration-test-upgrade"
@@ -120,16 +128,20 @@ def test_cosmovisor_upgrade(custom_ethermint: Ethermint):
     time.sleep(5)
     approve_proposal(custom_ethermint, rsp)
 
-    # update cli chain binary
-    custom_ethermint.chain_binary = (
-        Path(custom_ethermint.chain_binary).parent.parent.parent
-        / f"{plan_name}/bin/ethermintd"
-    )
+    candidate = genesis_binary.parents[2] / plan_name / "bin/ethermintd"
+    assert not candidate.samefile(genesis_binary)
+    custom_ethermint.chain_binary = candidate
+    for i, binary in enumerate(current_binaries):
+        node_cli = custom_ethermint.cosmos_cli(i)
+        wait_for_block(node_cli, target_height + 1, timeout=480)
+        assert binary.samefile(candidate)
+        applied = json.loads(
+            node_cli.raw(
+                "query", "upgrade", "applied", plan_name, node=node_cli.node_rpc
+            )
+        )
+        assert int(applied["header"]["height"]) == target_height
     cli = custom_ethermint.cosmos_cli()
-
-    # block should pass the target height
-    wait_for_block(cli, target_height + 1, timeout=480)
-    wait_for_port(ports.rpc_port(custom_ethermint.base_port(0)))
 
     # test migrate keystore
     cli.migrate_keystore()

@@ -15,12 +15,12 @@
         "branch": "master",
         "description": "Convert applications using Go modules to Nix expressions",
         "homepage": null,
-        "owner": "tweag",
+        "owner": "nix-community",
         "repo": "gomod2nix",
-        "rev": "30e3c3a9ec4ac8453282ca7f67fca9e1da12c3e6",
-        "sha256": "1m0q0p1xidsp61xfrbj8ld1dqk3fhyrfifxj2ks36yjbnzmi1x69",
+        "rev": "be828766411cad04c194c8f714d46aa2b2596362",
+        "sha256": "1ddcs1ij0wfzsl633nypiqb9qkrydnq603lpqjxjd7kz0di9d9ii",
         "type": "tarball",
-        "url": "https://github.com/tweag/gomod2nix/archive/30e3c3a9ec4ac8453282ca7f67fca9e1da12c3e6.tar.gz",
+        "url": "https://github.com/nix-community/gomod2nix/archive/be828766411cad04c194c8f714d46aa2b2596362.tar.gz",
         "url_template": "https://github.com/<owner>/<repo>/archive/<rev>.tar.gz"
     },
     "niv": {

@@ -14,6 +14,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+const (
+	eip712String = "string"
+	amountField  = "amount"
+	coinType     = "Coin"
+)
+
 // NewDefaultContext with multile mounted stores
 func NewDBContext(keys []storetypes.StoreKey, tkeys []storetypes.StoreKey) sdk.Context {
 	db := dbm.NewMemDB()
@@ -86,19 +92,19 @@ var TestEIP712AllowedMsgs = []types.EIP712AllowedMsg{
 		MsgTypeUrl:       "/kava.evmutil.v1beta1.MsgConvertERC20ToCoin",
 		MsgValueTypeName: "MsgValueEVMConvertERC20ToCoin",
 		ValueTypes: []types.EIP712MsgAttrType{
-			{Name: "initiator", Type: "string"},
-			{Name: "receiver", Type: "string"},
-			{Name: "kava_erc20_address", Type: "string"},
-			{Name: "amount", Type: "string"},
+			{Name: "initiator", Type: eip712String},
+			{Name: "receiver", Type: eip712String},
+			{Name: "kava_erc20_address", Type: eip712String},
+			{Name: amountField, Type: eip712String},
 		},
 	},
 	{
 		MsgTypeUrl:       "/kava.evmutil.v1beta1.MsgConvertCoinToERC20",
 		MsgValueTypeName: "MsgValueEVMConvertCoinToERC20",
 		ValueTypes: []types.EIP712MsgAttrType{
-			{Name: "initiator", Type: "string"},
-			{Name: "receiver", Type: "string"},
-			{Name: "amount", Type: "Coin"},
+			{Name: "initiator", Type: eip712String},
+			{Name: "receiver", Type: eip712String},
+			{Name: amountField, Type: coinType},
 		},
 	},
 	// x/earn
@@ -106,8 +112,8 @@ var TestEIP712AllowedMsgs = []types.EIP712AllowedMsg{
 		MsgTypeUrl:       "/kava.earn.v1beta1.MsgDeposit",
 		MsgValueTypeName: "MsgValueEarnDeposit",
 		ValueTypes: []types.EIP712MsgAttrType{
-			{Name: "depositor", Type: "string"},
-			{Name: "amount", Type: "Coin"},
+			{Name: "depositor", Type: eip712String},
+			{Name: amountField, Type: coinType},
 			{Name: "strategy", Type: "int32"},
 		},
 	},
@@ -115,8 +121,8 @@ var TestEIP712AllowedMsgs = []types.EIP712AllowedMsg{
 		MsgTypeUrl:       "/kava.earn.v1beta1.MsgWithdraw",
 		MsgValueTypeName: "MsgValueEarnWithdraw",
 		ValueTypes: []types.EIP712MsgAttrType{
-			{Name: "from", Type: "string"},
-			{Name: "amount", Type: "Coin"},
+			{Name: "from", Type: eip712String},
+			{Name: amountField, Type: coinType},
 			{Name: "strategy", Type: "int32"},
 		},
 	},

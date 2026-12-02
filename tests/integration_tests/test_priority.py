@@ -3,7 +3,14 @@ import sys
 import pytest
 
 from .network import setup_ethermint
-from .utils import ADDRS, KEYS, eth_to_bech32, sign_transaction, wait_for_new_blocks
+from .utils import (
+    ADDRS,
+    KEYS,
+    eth_to_bech32,
+    sign_transaction,
+    wait_for_block,
+    wait_for_new_blocks,
+)
 
 PRIORITY_REDUCTION = 1000000
 
@@ -104,6 +111,11 @@ def test_priority(ethermint):
     assert expect_priorities == [0, 200000, 400000, 600000]
 
     signed = [sign_transaction(w3, tx, key=KEYS[sender]) for sender, tx in test_cases]
+    # Give both validators a full proposal window to admit the same four transactions.
+    height = w3.eth.block_number + 1
+    for i in range(len(ethermint.config["validators"])):
+        wait_for_block(ethermint.cosmos_cli(i), height)
+
     # send the txs from low priority to high,
     # but the later sent txs should be included earlier.
     txhashes = [w3.eth.send_raw_transaction(tx.rawTransaction) for tx in signed]
@@ -113,7 +125,7 @@ def test_priority(ethermint):
     assert all(receipt.status == 1 for receipt in receipts), "expect all txs success"
 
     # the later txs should be included earlier because of higher priority
-    # FIXME there's some non-deterministics due to mempool logic
+    assert all(receipt.blockNumber == height + 1 for receipt in receipts)
     tx_indexes = [(r.blockNumber, r.transactionIndex) for r in receipts]
     print(tx_indexes)
     # the first sent tx are included later, because of lower priority
