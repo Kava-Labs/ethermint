@@ -86,6 +86,10 @@ jobs:
             **/**.go
             go.mod
             go.sum
+            gomod2nix.toml
+            **/*.nix
+            tests/integration_tests/**
+            scripts/run-integration-tests.sh
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
