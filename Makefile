@@ -169,38 +169,31 @@ build-all: tools build lint test vulncheck
 ###                                Releasing                                ###
 ###############################################################################
 
-PACKAGE_NAME:=github.com/evmos/ethermint
-GOLANG_CROSS_VERSION = v1.19
-GOPATH ?= '$(HOME)/go'
+GOPATH ?= $(HOME)/go
+RELEASE_SOURCE ?= $(CURDIR)
+RELEASE_MODCACHE ?= $(shell go env GOMODCACHE)
+CONTAINER_ENGINE ?= docker
+# The image supplies GoReleaser v2.20.3 and the five CGO cross compilers.
+RELEASE_IMAGE := ghcr.io/goreleaser/goreleaser-cross:v1.27.3-4@sha256:0acd8827de9901bd99082eaa846304e74e1d3c60f05c09739feabcc8aa8fdbd8
+RELEASE_GO = $(shell awk '$$1 == "go" { print $$2; exit }' "$(RELEASE_SOURCE)/go.mod")
+RELEASE_RUN = $(CONTAINER_ENGINE) run --rm \
+    -e CGO_ENABLED=1 -e GOTOOLCHAIN=go$(RELEASE_GO) \
+    -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src \
+    -v "$(RELEASE_SOURCE):/src" -v "$(RELEASE_MODCACHE):/go/pkg/mod" \
+    -v "$(CURDIR)/.goreleaser.yml:/etc/ethermint-release.yml:ro" -w /src
+RELEASE_ARGS = release --parallelism 1 --clean --config /etc/ethermint-release.yml
+
 release-dry-run:
-	docker run \
-		--rm \
-		--privileged \
-		-e CGO_ENABLED=1 \
-		-v /var/run/docker.sock:/var/run/docker.sock \
-		-v `pwd`:/go/src/$(PACKAGE_NAME) \
-		-v ${GOPATH}/pkg:/go/pkg \
-		-w /go/src/$(PACKAGE_NAME) \
-		ghcr.io/goreleaser/goreleaser-cross:${GOLANG_CROSS_VERSION} \
-		--rm-dist --skip-validate --skip-publish --snapshot
+	$(RELEASE_RUN) $(RELEASE_IMAGE) $(RELEASE_ARGS) --snapshot
+
+# Create the exact tagged archives without publishing a GitHub release.
+release-archives:
+	$(RELEASE_RUN) $(RELEASE_IMAGE) $(RELEASE_ARGS) --skip=publish,announce
 
 release:
-	@if [ ! -f ".release-env" ]; then \
-		echo "\033[91m.release-env is required for release\033[0m";\
-		exit 1;\
-	fi
-	docker run \
-		--rm \
-		--privileged \
-		-e CGO_ENABLED=1 \
-		--env-file .release-env \
-		-v /var/run/docker.sock:/var/run/docker.sock \
-		-v `pwd`:/go/src/$(PACKAGE_NAME) \
-		-w /go/src/$(PACKAGE_NAME) \
-		ghcr.io/goreleaser/goreleaser-cross:${GOLANG_CROSS_VERSION} \
-		release --rm-dist --skip-validate
+	$(RELEASE_RUN) --env-file .release-env $(RELEASE_IMAGE) $(RELEASE_ARGS)
 
-.PHONY: release-dry-run release
+.PHONY: release-dry-run release-archives release
 
 ###############################################################################
 ###                          Tools & Dependencies                           ###

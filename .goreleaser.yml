@@ -1,3 +1,6 @@
+version: 2
+project_name: ethermint
+
 before:
   hooks:
   - go mod download
@@ -38,8 +41,8 @@ builds:
     binary: bin/ethermintd
     env:
       - CGO_ENABLED=1
-      - CC=gcc
-      - CXX=g++
+      - CC=x86_64-linux-gnu-gcc
+      - CXX=x86_64-linux-gnu-g++
     goos:
       - linux
     goarch:
@@ -81,22 +84,16 @@ builds:
       - -s -w -X github.com/cosmos/cosmos-sdk/version.Name=ethermint -X github.com/cosmos/cosmos-sdk/version.AppName=ethermintd -X github.com/cosmos/cosmos-sdk/version.Version={{.Version}} -X github.com/cosmos/cosmos-sdk/version.Commit={{.Commit}}
 
 archives:
-- name_template: '{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
-  replacements:
-    darwin: Darwin
-    linux: Linux
-    windows: Windows
-    amd64: x86_64
-  format_overrides:
-    - goos: windows
-      format: zip
-  builds:
-  - ethermintd-darwin
-  - ethermintd-darwin-arm64
-  - ethermintd-windows
-  - ethermintd-linux
-  - ethermintd-linux-arm64
-  
+  - name_template: '{{ .ProjectName }}_{{ .Version }}_{{ title .Os }}_{{ if eq .Arch "amd64" }}x86_64{{ else }}{{ .Arch }}{{ end }}'
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - CHANGELOG.md
+      - LICENSE
+      - README.md
+
 checksum:
   name_template: 'checksums.txt'
 changelog:
@@ -106,4 +103,4 @@ changelog:
     - '^docs:'
     - '^test:'
 snapshot:
-  name_template: "{{ .Tag }}-next"
+  version_template: "{{ .Version }}-next"
